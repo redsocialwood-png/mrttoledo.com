@@ -1,7 +1,7 @@
 // Tick Rail (the page's scroll bar) and the spring at both ends. Scrolling itself stays native.
 (() => {
   const root = document.documentElement, page = document.getElementById('page');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), finger = matchMedia('(pointer: coarse)');
   const max = () => Math.max(0, root.scrollHeight - root.clientHeight);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   root.classList.add('js');
@@ -80,7 +80,7 @@
   // The light falls as far as you have read, and stays. Without this script it is simply all there.
   let head = 0, falling = 0;
   function fall() {
-    if (calm.matches) { rows.forEach(r => { r.firstElementChild.style.clipPath = ''; }); return; }
+    if (calm.matches || finger.matches) { page.head = 1e9; rows.forEach(r => { r.firstElementChild.style.clipPath = ''; }); return; } // redrawing the light on every scroll is too much for a phone
     if (!falling) falling = requestAnimationFrame(drop);
   }
   function drop() {

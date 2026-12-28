@@ -12,7 +12,9 @@
   page.append(canvas);
 
   // ---------- shaders. All positions are CSS pixels, counted from the top left ----------
-  const STEP = 3, REACH = 64; // distance between grains, and the farthest the light can be pushed
+  // Phones and tablets scroll freely: a tap plays with the light, a swipe never does, and everything is drawn smaller.
+  const finger = matchMedia('(pointer: coarse)').matches;
+  const STEP = finger ? 4 : 3, REACH = 64; // distance between grains, and the farthest the light can be pushed
   const common = `#version 300 es
     precision highp float; precision highp int; precision highp sampler2D;
     uniform sampler2D field, lit, bare; uniform vec2 box, sheet, from, to, move; uniform float top, head, foot, dt, size, burst, shift, scale; uniform vec4 words[10];
@@ -103,7 +105,7 @@
     const turn = ++making, w = page.clientWidth, h = page.offsetHeight;
     ready = false; stop();
     try {
-      const most = gl.getParameter(gl.MAX_TEXTURE_SIZE), s = Math.min(devicePixelRatio, most / h, Math.sqrt(16e6 / (w * h)));
+      const most = gl.getParameter(gl.MAX_TEXTURE_SIZE), s = Math.min(devicePixelRatio, most / h, Math.sqrt((finger ? 4e6 : 16e6) / (w * h)));
       const a = await picture(w, h, s, ''), b = await picture(w, h, s / 4, '.art, .rays, .ninth { display: none !important }');
       if (turn !== making) return; // the page changed size again meanwhile
       // Some browsers draw this picture wrongly. If the first beam is not where it should be, leave the page as it is.
@@ -113,7 +115,7 @@
       if (on[0] + on[1] + on[2] < off[0] + off[1] + off[2] + 60) return;
       for (const [tex, c] of [[lights, a], [grounds, b]]) { smooth(tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); }
     } catch (e) { console.warn('brush off:', e.message); return; }
-    W = w; tall = h; H = Math.min(h, Math.ceil(innerHeight * 1.4)); scale = Math.min(devicePixelRatio, 1.5);
+    W = w; tall = h; H = Math.min(h, Math.ceil(innerHeight * (finger ? 1 : 1.4))); scale = finger ? 1 : Math.min(devicePixelRatio, 1.5);
     canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     field.forEach(t => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); });
@@ -181,7 +183,7 @@
   canvas.addEventListener('webglcontextlost', () => { ready = false; stop(); canvas.remove(); });
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch') touch(e.clientX, e.clientY); }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { hand = been = null; });
-  addEventListener('pointerdown', e => { if (!e.button && !e.target.closest('a, button, .rail')) { been = null; touch(e.clientX, e.clientY, 420); } });
-  addEventListener('touchmove', e => touch(e.touches[0].clientX, e.touches[0].clientY), { passive: true }); // the page still scrolls
-  for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { hand = been = null; }, { passive: true });
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && !e.button && !e.target.closest('a, button, .rail')) { been = null; touch(e.clientX, e.clientY, 420); } });
+  addEventListener('click', e => { if (e.pointerType === 'touch' && !e.target.closest('a, button, .rail')) { been = null; touch(e.clientX, e.clientY, 520); } });
+  addEventListener('scroll', () => { if (finger && frame) stop(); }, { passive: true });
 })();

@@ -3,7 +3,8 @@
 // The idea comes from "Particle Title" by saki (21st.dev); the code here is written from zero.
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches || !CSS.supports('mask-composite', 'intersect')) return;
-  const PAD = 90; // room around the word for the dust
+  const finger = matchMedia('(pointer: coarse)').matches; // phones get fewer, coarser grains on a smaller canvas
+  const PAD = finger ? 48 : 90; // room around the word for the dust
   const ink = (el, name) => getComputedStyle(el).getPropertyValue(name).trim();
 
   function title(word, host, colours, time, most, HOLE) { // HOLE: the gap the pointer opens
@@ -29,9 +30,9 @@
       for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) {
         const hx = Math.min(w - 1, x + (Math.random() - .5) * step) | 0, hy = Math.min(h - 1, y + (Math.random() - .5) * step) | 0;
         if (px[(hy * w + hx) * 4 + 3] < 128) continue;
-        grains.push({ hx, hy, x: 0, y: 0, vx: 0, vy: 0, go: 0, size: 1 + Math.random() ** 3 * 2.2, c: Math.random() < .3 ? 1 + Math.min(colours.length - 2, hx / w * (colours.length - 1) | 0) : 0 });
+        grains.push({ hx, hy, x: 0, y: 0, vx: 0, vy: 0, go: 0, size: (finger ? 1.4 : 1) + Math.random() ** 3 * 2.2, c: Math.random() < .3 ? 1 + Math.min(colours.length - 2, hx / w * (colours.length - 1) | 0) : 0 });
       }
-      const scale = Math.min(devicePixelRatio, 2);
+      const scale = finger ? 1 : Math.min(devicePixelRatio, 2);
       canvas.width = (w + 2 * PAD) * scale; canvas.height = (h + 2 * PAD) * scale;
       canvas.style.cssText = `width: ${w + 2 * PAD}px; height: ${h + 2 * PAD}px; left: ${box.left - home.left - PAD}px; top: ${box.top - home.top - PAD}px`;
       g.setTransform(scale, 0, 0, scale, PAD * scale, PAD * scale);
@@ -93,11 +94,11 @@
   }
 
   const h1 = document.querySelector('h1'), canvasInk = ink(document.documentElement, '--canvas');
-  const all = [title(h1.querySelector('svg'), h1, [canvasInk, '#219a88', '#127bba', '#7b63c7', '#d36c00'], 1.1, 9000, Math.min(84, innerWidth * .07 + 14))];
+  const all = [title(h1.querySelector('svg'), h1, [canvasInk, '#219a88', '#127bba', '#7b63c7', '#d36c00'], 1.1, finger ? 2600 : 9000, Math.min(84, innerWidth * .07 + 14))];
   for (const h2 of document.querySelectorAll('.products h2')) {
     const word = document.createElement('span');
     word.append(...h2.childNodes); h2.append(word);
-    all.push(title(word, h2, [canvasInk, ink(h2, '--ink')], .7, 2600, 40));
+    all.push(title(word, h2, [canvasInk, ink(h2, '--ink')], .7, finger ? 700 : 2600, 40));
   }
   const arrive = new IntersectionObserver(es => es.forEach(async e => {
     const t = all.find(t => t.word === e.target);
@@ -116,7 +117,6 @@
     last = { x, y, t: now };
   };
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch') stroke(e.clientX, e.clientY); }, { passive: true });
-  addEventListener('touchmove', e => stroke(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
   let wide = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; all.forEach(t => t.forget()); } });
 })();
