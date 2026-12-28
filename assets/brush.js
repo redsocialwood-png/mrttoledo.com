@@ -140,7 +140,7 @@
   }
 
   // ---------- strokes ----------
-  const text = [...page.querySelectorAll('.below > p, .below nav, .text h2, .text p, .shared > *, .yours > h2, .yours > p')], list = page.querySelector('.products'), end = page.querySelector('.yours');
+  const text = [...page.querySelectorAll('.below > p, .below nav, .text h2, .text p, .shared > *, .yours > h2, .yours > p, footer a')], list = page.querySelector('.products'), end = page.querySelector('.yours');
   let hand = null, been = null, burst = 0, frame = 0, before = 0, alive = 0;
   function stop() { cancelAnimationFrame(frame); frame = 0; canvas.hidden = true; been = null; }
   function place(first) { // the canvas covers the screen and a margin, and moves with the page
