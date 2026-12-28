@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MRT</title>
+<meta name="description" content="MRT is personal software and design: a browser, a media player, a file organizer and more.">
+<meta name="theme-color" content="#051415">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style id="css">
+@font-face { font-family: Archivo; font-weight: 500; src: url(assets/archivo-medium.woff) format("woff"); }
+@font-face { font-family: Archivo; font-weight: 600; src: url(assets/archivo-semibold.woff) format("woff"); }
+/* Registered so the hovered colour can outlive the pointer while it fades out. */
+@property --hot { syntax: "<color>"; inherits: true; initial-value: #219a88; }
+
+:root {
+  --canvas: #e8e6e1;
+  --origin: #051415;
+  --quiet: #b9c0be;
+
+  /* Everything hangs from the wordmark: 92 units wide, 28 tall, every stem leaning 1:4. */
+  --lean: 14.036deg;
+  --left: 5vw;
+  --below: max(17vw, 13.5rem);
+  --u: calc(clamp(45vw, (100svh - var(--below) - 7rem) * 3.286, 90vw) / 92); /* word, light and names in one screen */
+  --row: max(36vw, 27rem);
+
+  color-scheme: dark;
+  background: var(--origin);
+  scrollbar-color: var(--quiet) var(--origin);
+}
+
+/* One block per project. dark and light are the mosaic's fields, ink is the symbol's colour. */
+#dot-com, a[href="#dot-com"]   { --dark: oklch(.235 .045 188); --light: oklch(.62 .105 180); --ink: #7de4c6; --edge: 10.5; }
+#windot, a[href="#windot"]     { --dark: oklch(.225 .045 250); --light: oklch(.62 .095 245); --ink: #a3d5ff; --edge: 11; }
+#androbits, a[href="#androbits"] { --dark: oklch(.235 .040 165); --light: oklch(.64 .085 158); --ink: #aadabc; --edge: 15; }
+#ordo, a[href="#ordo"]         { --dark: oklch(.215 .065 274); --light: oklch(.56 .150 274); --ink: #acbcff; --edge: 19; }
+#mrt-lds, a[href="#mrt-lds"]   { --dark: oklch(.205 .022 255); --light: oklch(.70 .045 80);  --ink: #ece7df; --second: #cebea6; --edge: 14; }
+#vela, a[href="#vela"]         { --dark: oklch(.225 .065 243); --light: oklch(.56 .130 243); --ink: #f2cd6b; --second: #edf0f3; --edge: 11; }
+#infall, a[href="#infall"]     { --dark: oklch(.215 .040 52);  --light: oklch(.64 .160 55);  --ink: #ffb762; --edge: 8; }
+#flawless, a[href="#flawless"] { --dark: oklch(.215 .065 292); --light: oklch(.57 .150 292); --ink: #c6baff; --edge: 2.5; --nudge: 6; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--origin);
+  color: var(--canvas);
+  font: 500 clamp(1.0625rem, .95rem + .4vw, 1.375rem)/1.5 Archivo, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -.01em;
+}
+h2, nav { font-weight: 600; letter-spacing: -.022em; }
+h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 5.5rem); line-height: 1.02; text-wrap: balance; }
+p { max-width: 32em; text-wrap: pretty; }
+svg { display: block; fill: currentColor; }
+ul { list-style: none; }
+a { color: inherit; text-underline-offset: .28em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--canvas); outline-offset: 4px; }
+::selection { background: var(--canvas); color: var(--origin); }
+html:not(.js) .js-only { display: none; }
+html:lang(en) [lang="pt-BR"]:not(button), html:lang(pt) [lang="en"]:not(button, .motto) { display: none; }
+.skip { position: absolute; left: var(--left); top: -4rem; z-index: 5; padding: .6rem 1rem; background: var(--canvas); color: var(--origin); }
+.skip:focus { top: 1rem; }
+
+/* A still tile, not a live filter: it keeps the long gradients from banding. */
+#page { position: relative; isolation: isolate; overflow-x: clip; }
+#page::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url(assets/grain.png); }
+
+/* ---------- the word and the light leaving it ---------- */
+.hero { position: relative; display: grid; grid-template-rows: 1fr auto auto; min-height: 100svh; }
+.hero::before { content: ""; position: absolute; z-index: -3; inset: 0 0 -10vw; background: linear-gradient(100deg, oklch(.235 .045 188), oklch(.225 .065 243) 38%, oklch(.215 .065 292) 66%, oklch(.215 .04 52)); mask: linear-gradient(#000 55%, transparent); }
+.above { position: relative; min-height: 7rem; }
+.tongue { position: absolute; z-index: 2; top: 1rem; right: calc(var(--left) - .75rem); display: flex; }
+.tongue button { min-width: 2.75rem; min-height: 2.75rem; border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; cursor: pointer; text-underline-offset: .28em; }
+.tongue button:hover, .tongue [aria-pressed="true"] { text-decoration: underline; }
+.tongue [aria-pressed="true"] { font-weight: 600; }
+h1 { padding-left: var(--left); position: relative; z-index: 1; }
+h1 svg { width: calc(92 * var(--u)); height: calc(28 * var(--u)); }
+.rays { position: absolute; inset: 0; background-repeat: no-repeat; transform: skewX(calc(-1 * var(--lean))); transition: opacity 250ms ease-out; }
+.above .rays {
+  --a: #219a88; --b: #127bba; --c: #7b63c7; --d: #d36c00;
+  transform-origin: 0 100%;
+  background-image:
+    linear-gradient(to top, color-mix(in oklab, var(--a) 72%, transparent), color-mix(in oklab, var(--a) 14%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, var(--b) 85%, transparent), color-mix(in oklab, var(--b) 20%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, var(--c) 58%, transparent), color-mix(in oklab, var(--c) 10%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, var(--d) 62%, transparent), color-mix(in oklab, var(--d) 10%, transparent));
+  background-size: calc(9 * var(--u)) 100%, calc(9 * var(--u)) 100%, calc(17 * var(--u)) 100%, calc(25 * var(--u)) 100%;
+  background-position: calc(var(--left) + 7 * var(--u)) 0, calc(var(--left) + 30 * var(--u)) 0, calc(var(--left) + 42 * var(--u)) 0, calc(var(--left) + 67 * var(--u)) 0;
+  animation: leave-up 1100ms cubic-bezier(.16, 1, .3, 1) backwards;
+}
+.below { position: relative; display: flex; align-items: end; justify-content: space-between; gap: 1.5rem 4rem; min-height: var(--below); padding: 3rem var(--left) 2.25rem; }
+.below .rays {
+  --a: #7b63c7; --b: #127bba; --c: #ad9c7f; --d: #219a88; --to: var(--d);
+  bottom: -14vw; /* runs on into the first product, whose own light rises as this one ends */
+  transform-origin: 0 0;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--a) 80%, transparent), color-mix(in oklab, var(--a) 0%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--a) 46%, transparent), color-mix(in oklab, var(--a) 0%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--b) 62%, transparent), color-mix(in oklab, var(--b) 0%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--c) 66%, transparent), color-mix(in oklab, var(--to) 0%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--c) 46%, transparent), color-mix(in oklab, var(--to) 0%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--d) 70%, transparent), color-mix(in oklab, var(--to) 0%, transparent));
+  background-size: calc(6.6 * var(--u)) 100%, calc(4.8 * var(--u)) 100%, calc(8 * var(--u)) 100%, calc(10.5 * var(--u)) 100%, calc(9.5 * var(--u)) 100%, calc(8.4 * var(--u)) 100%;
+  background-position: var(--left) 0, calc(var(--left) + 13.2 * var(--u)) 0, calc(var(--left) + 24 * var(--u)) 0, calc(var(--left) + 35 * var(--u)) 0, calc(var(--left) + 53.5 * var(--u)) 0, calc(var(--left) + 68.4 * var(--u)) 0;
+  animation: leave-down 1100ms cubic-bezier(.16, 1, .3, 1) backwards;
+}
+@keyframes leave-up { from { clip-path: inset(100% -50vw 0); } to { clip-path: inset(0 -50vw); } }
+@keyframes leave-down { from { clip-path: inset(0 -50vw 100%); } to { clip-path: inset(0 -50vw); } }
+
+/* Pointing at a name turns all the light to that product. */
+.hero { transition: --hot 0s 250ms; }
+.hero .rays.hot { --a: var(--hot); --b: var(--hot); --c: var(--hot); --d: var(--hot); opacity: 0; }
+.hero:has(nav a:is(:hover, :focus-visible)) { transition-delay: 0s; }
+.hero:has(nav a:is(:hover, :focus-visible)) .rays { opacity: 0; }
+.hero:has(nav a:is(:hover, :focus-visible)) .rays.hot { opacity: 1; }
+.hero:has(a[href="#dot-com"]:is(:hover, :focus-visible))  { --hot: #219a88; }
+.hero:has(a[href="#windot"]:is(:hover, :focus-visible))   { --hot: #4c88b8; }
+.hero:has(a[href="#androbits"]:is(:hover, :focus-visible)) { --hot: #4f8f6c; }
+.hero:has(a[href="#ordo"]:is(:hover, :focus-visible))     { --hot: #5a6bc9; }
+.hero:has(a[href="#mrt-lds"]:is(:hover, :focus-visible))  { --hot: #8a7c64; } /* darker sand: text sits on it */
+.hero:has(a[href="#vela"]:is(:hover, :focus-visible))     { --hot: #127bba; }
+.hero:has(a[href="#infall"]:is(:hover, :focus-visible))   { --hot: #d36c00; }
+.hero:has(a[href="#flawless"]:is(:hover, :focus-visible)) { --hot: #7b63c7; }
+
+.below > p { position: relative; z-index: 1; max-width: 30em; }
+.below nav { position: relative; z-index: 1; }
+.below ul { display: grid; grid-template-columns: repeat(4, max-content); column-gap: 1.75rem; }
+.below li a { display: block; padding-block: .5rem; white-space: nowrap; text-decoration-color: color-mix(in oklab, var(--ink) 70%, transparent); }
+.below li a:hover { text-decoration-color: var(--ink); }
+
+/* ---------- products: the same light, still falling at 1:4 ---------- */
+.products { display: grid; grid-auto-rows: 1fr; }
+/* Six to eight products: shorter rows, so the light still reaches the last one. */
+.products:has(> :nth-child(6)) { --row: max(26vw, 23rem); }
+.products article { position: relative; min-height: var(--row); display: flex; align-items: center; scroll-margin-top: max(0px, (100svh - var(--row)) / 2); }
+.products article::before { content: ""; position: absolute; z-index: -2; inset: -50% 0; background: linear-gradient(transparent, var(--dark) 40% 60%, transparent); }
+
+/* Each .art is twice its row tall, so neighbours cross-fade. The skew turns around the top of the
+   whole list (k rows up), which keeps the slats of every row on one straight line. */
+.art { position: absolute; z-index: -1; inset: -50% 0; transform: skewX(calc(-1 * var(--lean))); transform-origin: 0 calc((.25 - .5 * var(--k)) * 100%); --at: calc(var(--left) - var(--below) / 4); --au: var(--u); pointer-events: none; }
+.slats {
+  --first: 1;
+  position: absolute; inset: 0; overflow: hidden;
+  background: color-mix(in oklab, var(--light) 34%, transparent);
+  mask:
+    linear-gradient(90deg,
+      transparent calc(var(--at) + 35 * var(--au)), rgb(0 0 0 / var(--first)) 0 calc(var(--at) + 45.5 * var(--au)),
+      transparent 0 calc(var(--at) + 53.5 * var(--au)), #000 0 calc(var(--at) + 63 * var(--au)),
+      transparent 0 calc(var(--at) + 68.4 * var(--au)), #000 0 calc(var(--at) + 76.8 * var(--au)), transparent 0),
+    linear-gradient(transparent 10%, #000 40% 60%, transparent 90%);
+  mask-composite: intersect;
+}
+article:first-child .slats { --first: .28; }
+.art svg {
+  --size: calc(1.45 * var(--row));
+  position: absolute; width: var(--size); height: var(--size); top: calc(50% - var(--size) / 2);
+  left: calc(var(--at) + (58 + var(--nudge, 0)) * var(--au) - var(--size) / 2);
+  transform: skewX(var(--lean));
+  color: var(--light); --second: var(--light); overflow: visible;
+  mask: linear-gradient(200deg, rgb(0 0 0 / .95), rgb(0 0 0 / .3) 75%);
+}
+/* MRT LDS is itself two 1:4 bars, so its symbol is drawn by the light: one tall slat, one short,
+   both cut clean on the same base. The light around them dims so the pair reads as a symbol. */
+#mrt-lds .slats { opacity: .5; }
+.bars { position: absolute; inset: 0; background:
+  linear-gradient(#ece7df, #ad9c7f) calc(var(--at) + 35 * var(--au)) 46.7% / calc(10.5 * var(--au)) 40% no-repeat,
+  linear-gradient(#cebea6, #8a7c64) calc(var(--at) + 53.5 * var(--au)) 54.3% / calc(9.5 * var(--au)) 30% no-repeat; }
+#mrt-lds .whole { display: none; }
+.art .whole { opacity: .42; mask: linear-gradient(200deg, #000, transparent 70%); }
+
+.text, .shared > *, .yours > :not(.ninth) { position: relative; z-index: 1; }
+.text { display: grid; gap: 1rem; padding: 3rem var(--left) 3rem 0; }
+.text { margin-left: max(var(--left), var(--left) + 76.8 * var(--u) - var(--below) / 4 - (var(--k) + 1.4) * var(--row) / 8 + 2.5vw); } /* steps left at half the lean, so the right side never empties */
+article:first-child .text { margin-left: var(--left); padding-right: 0; max-width: calc(53.5 * var(--u) - var(--below) / 4 - var(--row) / 4 - 3vw); }
+.text p { max-width: 25em; }
+.mark { width: 4.5rem; height: 4.5rem; margin: 0 0 .25rem calc(var(--edge) * -.75px); /* the empty units left of the drawing */ color: var(--ink); }
+
+/* ---------- motion: the light falls as you scroll (mrt.js), and glints run down it ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .slats::after {
+    content: ""; position: absolute; inset: 0; opacity: 0;
+    background: linear-gradient(transparent 32%, color-mix(in oklab, var(--light) 60%, #fff) 50%, transparent 54%);
+    animation: glint 9s linear calc(var(--k) * 1.3s + 1.6s) infinite; /* half a pass later on each row: one glint, handed on */
+  }
+  .js .products:not(.now) .slats::after { animation-play-state: paused; }
+  .js .text { transition: opacity 600ms ease-out, transform 800ms cubic-bezier(.16, 1, .3, 1); }
+  .js article:not(.lit) .text { opacity: 0; transform: translate(1rem, -4rem); } /* arrives along the 1:4 line */
+  .ninth { transition: clip-path 1200ms cubic-bezier(.16, 1, .3, 1); clip-path: inset(0); }
+  .js .yours:not(.lit) .ninth { clip-path: inset(100% 0 0); }
+}
+@keyframes glint { 0% { transform: translateY(-60%); opacity: .34; } 29% { transform: translateY(60%); opacity: .34; } 29.1%, 100% { transform: translateY(60%); opacity: 0; } }
+
+/* The brush (brush.js) lies over the light and under every text. Pointing at a name turns the light, so it steps aside. */
+.brush { position: absolute; z-index: 0; left: 0; pointer-events: none; transition: opacity 200ms ease-out; }
+.brush[hidden] { display: none; }
+#page:has(nav a:is(:hover, :focus-visible)) .brush { opacity: 0; }
+/* The dust that MRT and the project names gather from (dust.js). */
+h2 { position: relative; }
+.dust { position: absolute; z-index: 1; pointer-events: none; }
+@media print, (forced-colors: active) { .brush, .dust { display: none; } h1 svg, h2 span { mask: none !important; } }
+
+/* ---------- what they share ---------- */
+.shared { display: grid; grid-template-columns: minmax(35vw, max-content) 1fr; gap: 1.5rem 0; padding: 8rem var(--left) 4rem; }
+.shared h2 { font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.75rem); }
+.shared p + p { margin-top: 1.25rem; }
+
+/* ---------- the ninth light: the only one that does not come from MRT ---------- */
+.yours { position: relative; display: grid; align-content: end; min-height: max(86svh, 40rem); padding: 6rem var(--left) 2.25rem; }
+.yours h2 { font-size: clamp(3rem, 1.4rem + 6.4vw, 6rem); letter-spacing: -.026em; }
+.yours h2 + p { margin-top: 1.25rem; font-size: 1.35em; letter-spacing: -.015em; }
+.yours .soon { margin-top: 2.5rem; font-weight: 600; color: #e9b863; }
+.ninth {
+  position: absolute; z-index: -1; bottom: 0; right: 24vw; width: max(13vw, 5rem); height: 92%;
+  transform: skewX(calc(-1 * var(--lean))); transform-origin: 0 100%;
+  background: linear-gradient(to top, rgb(233 184 99 / .92), rgb(224 178 97 / .71) 12.5%, rgb(219 174 97 / .53) 25%, rgb(215 171 96 / .38) 37.5%, rgb(211 169 96 / .25) 50%, rgb(207 167 95 / .14) 62.5%, rgb(204 165 95 / .066) 75%, rgb(200 163 95 / .018) 87.5%, transparent);
+}
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: clamp(5rem, 16vh, 10rem); font-size: .85em; color: var(--quiet); }
+footer svg { width: 5.25rem; height: 1.6rem; color: var(--canvas); }
+
+/* ---------- narrow screens: the word's light is given again to each product ---------- */
+@media (max-width: 62.49em) {
+  :root { --below: 0px; --u: calc(90vw / 92); }
+  .above { min-height: 34svh; }
+  .below { flex-direction: column; align-items: start; justify-content: end; padding-top: 24vw; padding-bottom: 2rem; }
+  .below .rays { bottom: 0; }
+  .products { grid-auto-rows: auto; }
+  .products article { display: block; padding: calc(var(--pane) - 5.5rem) var(--left) 4.5rem; min-height: 0; --pane: min(88vw, 34rem); scroll-margin-top: 0; }
+  /* The three beams leave the word and cross the whole list on one line. Two screens down they have
+     left the page, so the next three follow. --y is how far below the word a product starts. */
+  .products article { --over: 6rem; --y: 0px; }
+  .art { inset: calc(-1 * var(--over)) 0; transform: none; --row: var(--pane); }
+  .bars { display: none; }
+  .slats, article:first-child .slats {
+    --first: 1; inset: 0 -100vw 0 0; transform: skewX(calc(-1 * var(--lean))); transform-origin: 0 0;
+    background: color-mix(in oklab, var(--light) 30%, transparent);
+    mask:
+      linear-gradient(90deg, transparent calc(35 * var(--u)), #000 0 calc(45.5 * var(--u)), transparent 0 calc(53.5 * var(--u)), #000 0 calc(63 * var(--u)), transparent 0 calc(68.4 * var(--u)), #000 0 calc(76.8 * var(--u)), transparent 0)
+        calc(var(--left) - (var(--y) - var(--over)) / 4) 0 / calc(105 * var(--u)) 100% repeat-x,
+      linear-gradient(transparent, #000 calc(2 * var(--over)) calc(100% - 2 * var(--over)), transparent);
+    mask-composite: intersect;
+  }
+  .art svg, #mrt-lds .whole { display: block; --size: calc(1.1 * var(--row)); --mid: calc(var(--over) + .45 * var(--row)); top: calc(var(--mid) - var(--size) / 2); left: calc(62vw - var(--size) / 2); transform: none; }
+  .slats svg { transform: skewX(var(--lean)); margin-left: calc(var(--mid) / 4); }
+  .art .whole { opacity: .5; mask: linear-gradient(200deg, #000 30%, transparent 85%); }
+  #mrt-lds .whole { opacity: .85; color: #ece7df; --second: #cebea6; mask: linear-gradient(#000, rgb(0 0 0 / .45)); }
+  .text, article:first-child .text { margin-left: 0; padding: 0; max-width: none; }
+  .shared { grid-template-columns: 1fr; padding-block: 5rem; }
+  .yours { min-height: 80svh; }
+  .ninth { right: 4vw; width: 20vw; }
+  footer { flex-direction: column; align-items: start; }
+}
+
+@media (max-width: 37.49em) { .below nav, .below ul { width: 100%; } .below ul { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 1rem; } }
+
+/* ---------- Tick Rail ---------- */
+.js { scrollbar-width: none; }
+.js::-webkit-scrollbar { display: none; }
+.rail { --ink: var(--canvas); position: fixed; z-index: 10; top: 8px; right: 4px; bottom: 8px; width: 20px; opacity: 0; transition: opacity 220ms ease-out; cursor: pointer; touch-action: none; user-select: none; border-radius: 4px; }
+.rail:is(.visible, .dragging, :focus-visible) { opacity: 1; }
+.rail:focus-visible { outline-offset: -1px; }
+.rail[hidden] { display: none; }
+.rail i { position: absolute; right: 2px; width: 6px; height: 1px; border-radius: 1px; background: rgb(232 230 225 / .55); transition: width 120ms cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.rail i.active { height: 2px; background: var(--ink); }
+.rail.dragging i { transition: none; }
+/* On touch, a hidden rail must not catch a swipe that starts at the edge. */
+@media (pointer: coarse) { .rail:not(.visible, .dragging) { pointer-events: none; } }
+@media (forced-colors: active) { .js { scrollbar-width: auto; } .js::-webkit-scrollbar { display: block; } .rail { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } .spring { display: none; } }
+</style>
+<script>
+// The visitor's own language, or the one chosen before. Without scripts the page is in English.
+{ let to; try { to = localStorage.getItem('lang'); } catch {} document.documentElement.lang = to || (/^pt/i.test(navigator.language) ? 'pt-BR' : 'en'); }
+</script>
+<script src="assets/mrt.js" defer></script>
+<script src="assets/brush.js" defer></script>
+<script src="assets/dust.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mrt" viewBox="0 1 92 28"><path fill-rule="evenodd" d="M0 29L7 1L16 1L19.700001 16.5L30 1L39 1L32 29L24 29L27.6 15L18 29L13.2 29L10 15L6.5999999 29L0 29ZM35 29L42 1L59 1C65 1 67.699997 5.0999999 66.400002 11C65.300003 15.4 62.400002 18.299999 58 19.6L63 29L53.5 29L48.299999 17.4L45.5 29L35 29ZM47 12.9L54.5 12.9C56.799999 12.9 58 11.9 58.400002 10.2C58.700001 8.5999994 57.900002 7.5999999 55.700001 7.5999999L48.299999 7.5999999L47 12.9ZM67 1L92 1L90.199997 8.3000002L82 8.3000002L76.800003 29L68.400002 29L73.599998 8.2999992L69.400002 8.2999992C69.300003 5.1999998 68.599998 3.0999999 67 1Z"/></symbol>
+  <symbol id="s-dot-com" viewBox="-48 -48 96 96"><path d="M30 2A31 31 0 1 1 -3 -31" fill="none" stroke="currentColor" stroke-width="13"/><circle cx="26" cy="-25" r="12"/></symbol>
+  <symbol id="s-windot" viewBox="-48 -48 96 96"><path d="M-37-18 9-34V5L-37 21Z"/><path opacity=".65" d="M-9 17 19 7V-16L35-22V18L-9 34Z"/></symbol>
+  <symbol id="s-androbits" viewBox="-48 -48 96 96"><path d="M-33-5 -5-33V-5ZM5-33H33V-5H5ZM-33 5H-5V33H-33ZM5 5H33L5 33Z"/></symbol>
+  <symbol id="s-ordo" viewBox="-48 -48 96 96"><path fill="none" stroke="currentColor" stroke-width="7" d="M0 0C-58-50-58 50 0 0C50-58-50-58 0 0C58 50 58-50 0 0C-50 58 50 58 0 0Z" transform="rotate(45) scale(.75)"/></symbol>
+  <symbol id="s-mrt-lds" viewBox="-48 -48 96 96"><path d="M-34 36 -16-36H2L-16 36Z"/><path style="fill:var(--second)" d="M2 36 15.5-18H33.5L20 36Z"/></symbol>
+  <symbol id="s-vela" viewBox="-48 -48 96 96"><g transform="scale(.41) translate(-128 -119.5)"><path d="M136 34C178 74 212 128 218 188C192 200 166 205 136 205Z"/><path style="fill:var(--second)" d="M118 66C106 116 80 158 38 188C64 200 90 205 118 205Z"/></g></symbol>
+  <symbol id="s-infall" viewBox="-48 -48 96 96"><path d="M-40-14 0-33 40-14 0 5Z"/><path opacity=".8" d="M-40 2 -29-3 0 11 29-3 40 2 0 21Z"/><path opacity=".55" d="M-40 18 -29 13 0 27 29 13 40 18 0 37Z"/></symbol>
+  <symbol id="s-flawless" viewBox="-48 -48 96 96"><path fill="none" stroke="currentColor" stroke-width="12" d="M0 0C-54-71-54 71 0 0S54 71 0 0Z" transform="rotate(-18)"/></symbol>
+</svg>
+<a class="skip" href="#projects"><span lang="en">Skip to the projects</span><span lang="pt-BR">Ir para os projetos</span></a>
+<div id="page">
+  <main>
+    <header class="hero">
+      <div class="tongue js-only" role="group" aria-label="Language / Idioma"><button type="button" lang="en" data-to="en" aria-label="English">EN</button><button type="button" lang="pt-BR" data-to="pt-BR" aria-label="Português">PT</button></div>
+      <div class="above" aria-hidden="true"><div class="rays"></div><div class="rays hot"></div></div>
+      <h1><svg role="img" aria-label="MRT"><use href="#mrt"/></svg></h1>
+      <div class="below">
+        <div class="rays" aria-hidden="true"></div><div class="rays hot" aria-hidden="true"></div>
+        <p><span lang="en">Personal software and design: a browser, a media player, a file organizer and&nbsp;more.</span><span lang="pt-BR">Software e design pessoais: um navegador, um player, um organizador de arquivos e&nbsp;mais.</span></p>
+        <nav aria-label="Projects">
+          <ul>
+            <li><a href="#dot-com">Dot Com</a></li>
+            <li><a href="#windot">WinDot</a></li>
+            <li><a href="#androbits">AndroBits</a></li>
+            <li><a href="#ordo">Ordo</a></li>
+            <li><a href="#mrt-lds">MRT LDS</a></li>
+            <li><a href="#vela">Vela</a></li>
+            <li><a href="#infall">Infall</a></li>
+            <li><a href="#flawless">Flawless</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <section id="projects" class="products" aria-label="Projects">
+      <article id="dot-com" style="--k:0">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-dot-com"/></svg></div>
+          <svg class="whole"><use href="#s-dot-com"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-dot-com"/></svg>
+          <h2>Dot Com</h2>
+          <p><span lang="en">A browser you can make your&nbsp;own.</span><span lang="pt-BR">Um navegador que você deixa do seu&nbsp;jeito.</span></p>
+        </div>
+      </article>
+      <article id="windot" style="--k:1">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-windot"/></svg></div>
+          <svg class="whole"><use href="#s-windot"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-windot"/></svg>
+          <h2>WinDot</h2>
+          <p><span lang="en">A Windows desktop with its own themes, bar and&nbsp;launcher.</span><span lang="pt-BR">Um desktop Windows com temas, barra e launcher&nbsp;próprios.</span></p>
+        </div>
+      </article>
+      <article id="androbits" style="--k:2">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-androbits"/></svg></div>
+          <svg class="whole"><use href="#s-androbits"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-androbits"/></svg>
+          <h2>AndroBits</h2>
+          <p><span lang="en">The same idea on Android: a launcher that needs no&nbsp;root.</span><span lang="pt-BR">A mesma ideia no Android: um launcher que não precisa de&nbsp;root.</span></p>
+        </div>
+      </article>
+      <article id="ordo" style="--k:3">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-ordo"/></svg></div>
+          <svg class="whole"><use href="#s-ordo"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-ordo"/></svg>
+          <h2>Ordo</h2>
+          <p><span lang="en">For coming back to something you left, days or months&nbsp;later.</span><span lang="pt-BR">Para retomar algo que você deixou, dias ou meses&nbsp;depois.</span></p>
+        </div>
+      </article>
+      <article id="mrt-lds" style="--k:4">
+        <div class="art" aria-hidden="true">
+          <div class="slats"></div>
+          <div class="bars"></div>
+          <svg class="whole"><use href="#s-mrt-lds"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-mrt-lds"/></svg>
+          <h2>MRT LDS</h2>
+          <p><span lang="en">A workbench for building and redesigning apps. Reshape the app live, without&nbsp;waiting.</span><span lang="pt-BR">Uma bancada para criar e redesenhar apps. Você remodela o app ao vivo, sem&nbsp;esperar.</span></p>
+        </div>
+      </article>
+      <article id="vela" style="--k:5">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-vela"/></svg></div>
+          <svg class="whole"><use href="#s-vela"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-vela"/></svg>
+          <h2>Vela</h2>
+          <p><span lang="en">A player for your own films and music, with the library to find&nbsp;them.</span><span lang="pt-BR">Um player para os seus filmes e músicas, com a biblioteca para&nbsp;encontrá-los.</span></p>
+        </div>
+      </article>
+      <article id="infall" style="--k:6">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-infall"/></svg></div>
+          <svg class="whole"><use href="#s-infall"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-infall"/></svg>
+          <h2>Infall</h2>
+          <p><span lang="en">Sorts scattered files into place. Nothing moves until you say&nbsp;so.</span><span lang="pt-BR">Coloca arquivos espalhados no lugar. Nada se move até você&nbsp;mandar.</span></p>
+        </div>
+      </article>
+      <article id="flawless" style="--k:7">
+        <div class="art" aria-hidden="true">
+          <div class="slats"><svg><use href="#s-flawless"/></svg></div>
+          <svg class="whole"><use href="#s-flawless"/></svg>
+        </div>
+        <div class="text">
+          <svg class="mark" aria-hidden="true"><use href="#s-flawless"/></svg>
+          <h2>Flawless</h2>
+          <p><span lang="en">A phone and a PC that work as one over&nbsp;Wi-Fi.</span><span lang="pt-BR">Um celular e um PC que funcionam como um só, pelo&nbsp;Wi-Fi.</span></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="shared">
+      <h2><span lang="en">What they share</span><span lang="pt-BR">O que eles têm em&nbsp;comum</span></h2>
+      <div>
+        <p><span lang="en">Every project keeps its own colour and character. The family shows in how they feel to use. The names here are project names, so a finished product may carry&nbsp;another.</span><span lang="pt-BR">Cada projeto tem sua cor e seu jeito. A família aparece em como é usar cada um. Os nomes aqui são nomes de projeto, então um produto pronto pode ter&nbsp;outro.</span></p>
+        <p class="js-only"><span lang="en">You are using a piece of it now. The row of ticks at the edge of this page is the scroll bar, and Dot Com and Vela have it too. <span class="spring">Scroll past the end and the page gives a little, then&nbsp;settles.</span></span><span lang="pt-BR">Você está usando um pedaço disso agora. A fileira de riscos na borda desta página é a barra de rolagem, e o Dot Com e o Vela também têm. <span class="spring">Role além do fim: a página cede um pouco e volta ao&nbsp;lugar.</span></span></p>
+      </div>
+    </section>
+
+    <section class="yours">
+      <div class="ninth" aria-hidden="true"></div>
+      <h2><span lang="en">This one is <br>up to you.</span><span lang="pt-BR">Este aqui <br>é com você.</span></h2>
+      <p lang="en" class="motto">Imagine. Create. Live it.</p>
+      <p class="soon"><span lang="en">Coming soon</span><span lang="pt-BR">Em breve</span></p>
+      <footer>
+        <svg aria-hidden="true"><use href="#mrt"/></svg>
+      </footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>
