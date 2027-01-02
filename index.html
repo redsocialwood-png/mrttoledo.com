@@ -8,8 +8,9 @@
 <meta name="theme-color" content="#051415">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <style id="css">
-@font-face { font-family: Archivo; font-weight: 500; src: url(assets/archivo-medium.woff) format("woff"); }
-@font-face { font-family: Archivo; font-weight: 600; src: url(assets/archivo-semibold.woff) format("woff"); }
+@font-face { font-family: "MRT 31415"; font-weight: 400; src: url(assets/mrt-regular.woff2) format("woff2"); }
+@font-face { font-family: "MRT 31415"; font-weight: 500; src: url(assets/mrt-medium.woff2) format("woff2"); }
+@font-face { font-family: "MRT 31415"; font-weight: 900; src: url(assets/mrt-black.woff2) format("woff2"); }
 /* Registered so the hovered colour can outlive the pointer while it fades out. */
 @property --hot { syntax: "<color>"; inherits: true; initial-value: #219a88; }
 
@@ -44,10 +45,11 @@
 body {
   background: var(--origin);
   color: var(--canvas);
-  font: 500 clamp(1.0625rem, .95rem + .4vw, 1.375rem)/1.5 Archivo, "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: -.01em;
+  font: 400 clamp(1.0625rem, .95rem + .4vw, 1.375rem)/1.5 "MRT 31415", "Helvetica Neue", Arial, sans-serif;
 }
-h2, nav { font-weight: 600; letter-spacing: -.022em; }
+h2 { font-weight: 900; letter-spacing: -.022em; }
+nav { font-weight: 500; }
+nav a, .products h2 { white-space: nowrap; }
 h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 5.5rem); line-height: 1.02; text-wrap: balance; }
 p { max-width: 32em; text-wrap: pretty; }
 svg { display: block; fill: currentColor; }
@@ -72,7 +74,7 @@ html:lang(en) [lang="pt-BR"]:not(button), html:lang(pt) [lang="en"]:not(button, 
 .tongue { position: absolute; z-index: 2; top: 1rem; right: calc(var(--left) - .75rem); display: flex; }
 .tongue button { min-width: 2.75rem; min-height: 2.75rem; border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; cursor: pointer; text-underline-offset: .28em; }
 .tongue button:hover, .tongue [aria-pressed="true"] { text-decoration: underline; }
-.tongue [aria-pressed="true"] { font-weight: 600; }
+.tongue [aria-pressed="true"] { font-weight: 500; }
 h1 { padding-left: var(--left); position: relative; z-index: 1; }
 h1 svg { width: calc(92 * var(--u)); height: calc(28 * var(--u)); }
 .rays { position: absolute; inset: 0; background-repeat: no-repeat; transform: skewX(calc(-1 * var(--lean))); transition: opacity 250ms ease-out; }
@@ -202,14 +204,14 @@ h2 { position: relative; }
 
 /* ---------- what they share ---------- */
 .shared { display: grid; grid-template-columns: minmax(35vw, max-content) 1fr; gap: 1.5rem 0; padding: 8rem var(--left) 4rem; }
-.shared h2 { font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.75rem); }
+.shared h2 { padding-right: 3rem; font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.75rem); }
 .shared p + p { margin-top: 1.25rem; }
 
 /* ---------- the ninth light: the only one that does not come from MRT ---------- */
 .yours { position: relative; display: grid; align-content: end; min-height: max(86svh, 40rem); padding: 6rem var(--left) 2.25rem; }
 .yours h2 { font-size: clamp(3rem, 1.4rem + 6.4vw, 6rem); letter-spacing: -.026em; }
-.yours h2 + p { margin-top: 1.25rem; font-size: 1.35em; letter-spacing: -.015em; }
-.yours .soon { margin-top: 2.5rem; font-weight: 600; color: #e9b863; }
+.yours h2 + p { margin-top: 1.25rem; font-size: 1.35em; }
+.yours .soon { margin-top: 2.5rem; font-weight: 500; color: #e9b863; }
 .ninth {
   position: absolute; z-index: -1; bottom: 0; right: 24vw; width: max(13vw, 5rem); height: 92%;
   transform: skewX(calc(-1 * var(--lean))); transform-origin: 0 100%;
@@ -247,6 +249,7 @@ footer a { padding: .9rem 0; }
   #mrt-lds .whole { opacity: .85; color: #ece7df; --second: #cebea6; mask: linear-gradient(#000, rgb(0 0 0 / .45)); }
   .text, article:first-child .text { margin-left: 0; padding: 0; max-width: none; }
   .shared { grid-template-columns: 1fr; padding-block: 5rem; }
+  .shared h2 { padding-right: 0; }
   .yours { min-height: 80svh; }
   .ninth { right: 4vw; width: 20vw; }
   footer { flex-direction: column; align-items: start; }
